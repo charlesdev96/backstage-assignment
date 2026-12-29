@@ -1,0 +1,16 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: ${{ values.app_name }}
+  description: ${{ values.description | dump }}
+  annotations:
+    github.com/project-slug: ${{ values.repo_owner }}/${{ values.app_name }}
+    backstage.io/techdocs-ref: dir:.
+  tags:
+    - python
+    - flask
+    - backend
+spec:
+  type: service
+  lifecycle: experimental
+  owner: ${{ values.owner }}

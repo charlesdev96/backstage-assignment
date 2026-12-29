@@ -1,0 +1,81 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: python-service-template
+  title: Python Flask Backend Service
+  description: Creates a tested, containerised Python Flask service with health and metrics endpoints, TechDocs documentation and a GitHub Actions CI/CD workflow.
+  tags:
+    - python
+    - flask
+    - docker
+    - ghcr
+    - backend
+spec:
+  owner: group:default/platform-team
+  type: service
+  parameters:
+    - title: Application details
+      required:
+        - app_name
+        - description
+      properties:
+        app_name:
+          title: Application name
+          type: string
+          description: Lowercase application name, for example billing-api.
+          pattern: '^[a-z0-9]+([.-][a-z0-9]+)*$'
+          ui:autofocus: true
+        description:
+          title: Description
+          type: string
+          description: Briefly describe what this service does.
+    - title: Repository details
+      required:
+        - owner
+        - repoOwner
+      properties:
+        owner:
+          title: Backstage owner
+          type: string
+          description: Backstage group responsible for this service.
+          default: group:default/platform-team
+        repoOwner:
+          title: GitHub owner
+          type: string
+          description: GitHub organisation where the repository will be created.
+          default: IDP-Portal-Udemy
+          enum:
+            - IDP-Portal-Udemy
+  steps:
+    - id: fetch-base
+      name: Generate Python service
+      action: fetch:template
+      input:
+        url: ./template
+        values:
+          app_name: ${{ parameters.app_name }}
+          description: ${{ parameters.description }}
+          owner: ${{ parameters.owner }}
+          repo_owner: ${{ parameters.repoOwner }}
+    - id: publish
+      name: Publish GitHub repository
+      action: publish:github
+      input:
+        repoUrl: github.com?owner=${{ parameters.repoOwner }}&repo=${{ parameters.app_name }}
+        description: ${{ parameters.description }}
+        defaultBranch: main
+        protectDefaultBranch: false
+        repoVisibility: public
+    - id: register
+      name: Register service in Backstage catalog
+      action: catalog:register
+      input:
+        repoContentsUrl: ${{ steps.publish.output.repoContentsUrl }}
+        catalogInfoPath: /catalog-info.yaml
+  output:
+    links:
+      - title: Open generated repository
+        url: ${{ steps.publish.output.remoteUrl }}
+      - title: Open in catalog
+        icon: catalog
+        entityRef: ${{ steps.register.output.entityRef }}
